@@ -1,0 +1,60 @@
+import os
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+
+def generate_launch_description():
+    pkg_share = get_package_share_directory('mycobot_280_pi_scanner')
+    urdf_path = os.path.join(pkg_share, 'urdf', 'mycobot_280_pi.urdf')
+    rviz_path = os.path.join(pkg_share, 'rviz', 'mycobot_280_pi.rviz')
+
+    with open(urdf_path, 'r', encoding='utf-8') as f:
+        robot_description = f.read()
+
+    return LaunchDescription([
+        DeclareLaunchArgument('port', default_value='/dev/ttyAMA0'),
+        DeclareLaunchArgument('baud', default_value='1000000'),
+        DeclareLaunchArgument('speed', default_value='40'),
+        DeclareLaunchArgument('upright_duration', default_value='60.0'),
+        DeclareLaunchArgument('transition_duration', default_value='3.0'),
+        DeclareLaunchArgument('scan_duration', default_value='60.0'),
+        DeclareLaunchArgument('pitch_sign', default_value='1.0'),
+        DeclareLaunchArgument('keep_tool_yaw', default_value='false'),
+        DeclareLaunchArgument('with_rviz', default_value='false'),
+
+        Node(
+            package='robot_state_publisher',
+            executable='robot_state_publisher',
+            name='robot_state_publisher',
+            output='screen',
+            parameters=[{'robot_description': robot_description}],
+        ),
+        Node(
+            package='mycobot_280_pi_scanner',
+            executable='device_scanner_node',
+            name='device_scanner_node',
+            output='screen',
+            parameters=[{
+                'port': LaunchConfiguration('port'),
+                'baud': LaunchConfiguration('baud'),
+                'speed': LaunchConfiguration('speed'),
+                'upright_duration': LaunchConfiguration('upright_duration'),
+                'transition_duration': LaunchConfiguration('transition_duration'),
+                'scan_duration': LaunchConfiguration('scan_duration'),
+                'pitch_sign': LaunchConfiguration('pitch_sign'),
+                'keep_tool_yaw': LaunchConfiguration('keep_tool_yaw'),
+            }],
+        ),
+        Node(
+            package='rviz2',
+            executable='rviz2',
+            name='rviz2',
+            output='screen',
+            arguments=['-d', rviz_path],
+            condition=IfCondition(LaunchConfiguration('with_rviz')),
+        ),
+    ])

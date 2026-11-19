@@ -1,0 +1,193 @@
+<?xml version="1.0"?>
+<!--
+  Self-contained kinematic URDF for Elephant Robotics myCobot 280 Pi (2023).
+  Uses standard Elephant Robotics joint names (joint2_to_joint1 .. joint6output_to_joint6)
+  so it works standalone in RViz2 without external mesh dependencies and remains compatible
+  with elephantrobotics/mycobot_ros2 topics.
+-->
+<robot name="mycobot_280_pi">
+
+  <material name="er_white">
+    <color rgba="0.93 0.94 0.96 1.0"/>
+  </material>
+  <material name="er_dark">
+    <color rgba="0.18 0.20 0.24 1.0"/>
+  </material>
+  <material name="er_accent">
+    <color rgba="0.12 0.48 0.85 1.0"/>
+  </material>
+  <material name="scanner_beam">
+    <color rgba="0.10 0.85 0.45 0.45"/>
+  </material>
+
+  <!-- Base link (Raspberry Pi 4B enclosure) -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0.032" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.110 0.110 0.064"/>
+      </geometry>
+      <material name="er_dark"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.097" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.036" length="0.068"/>
+      </geometry>
+      <material name="er_white"/>
+    </visual>
+  </link>
+
+  <!-- Joint 1: Base Yaw (Z-axis) -->
+  <link name="joint1">
+    <visual>
+      <origin xyz="0 0 0.0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.032" length="0.042"/>
+      </geometry>
+      <material name="er_accent"/>
+    </visual>
+  </link>
+
+  <joint name="joint2_to_joint1" type="revolute">
+    <parent link="base_link"/>
+    <child link="joint1"/>
+    <origin xyz="0 0 0.13156" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.932" upper="2.932" effort="10.0" velocity="2.5"/>
+  </joint>
+
+  <!-- Joint 2: Shoulder Pitch (Y-axis) -->
+  <link name="joint2">
+    <visual>
+      <origin xyz="0 0 0.0552" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.022" length="0.1104"/>
+      </geometry>
+      <material name="er_white"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder radius="0.026" length="0.052"/>
+      </geometry>
+      <material name="er_dark"/>
+    </visual>
+  </link>
+
+  <joint name="joint3_to_joint2" type="revolute">
+    <parent link="joint1"/>
+    <child link="joint2"/>
+    <origin xyz="0 0 0.0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.443" upper="2.443" effort="10.0" velocity="2.5"/>
+  </joint>
+
+  <!-- Joint 3: Elbow Pitch (Y-axis) -->
+  <link name="joint3">
+    <visual>
+      <origin xyz="0 0 0.048" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.020" length="0.096"/>
+      </geometry>
+      <material name="er_white"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder radius="0.024" length="0.048"/>
+      </geometry>
+      <material name="er_dark"/>
+    </visual>
+  </link>
+
+  <joint name="joint4_to_joint3" type="revolute">
+    <parent link="joint2"/>
+    <child link="joint3"/>
+    <origin xyz="0 0 0.1104" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.618" upper="2.618" effort="10.0" velocity="2.5"/>
+  </joint>
+
+  <!-- Joint 4: Wrist Pitch (Y-axis) -->
+  <link name="joint4">
+    <visual>
+      <origin xyz="0 0 0.0332" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.018" length="0.0664"/>
+      </geometry>
+      <material name="er_white"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder radius="0.022" length="0.044"/>
+      </geometry>
+      <material name="er_dark"/>
+    </visual>
+  </link>
+
+  <joint name="joint5_to_joint4" type="revolute">
+    <parent link="joint3"/>
+    <child link="joint4"/>
+    <origin xyz="0 0 0.096" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.618" upper="2.618" effort="10.0" velocity="2.5"/>
+  </joint>
+
+  <!-- Joint 5: Wrist Roll/Yaw (X-axis) -->
+  <link name="joint5">
+    <visual>
+      <origin xyz="0 0 0.022" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.018" length="0.044"/>
+      </geometry>
+      <material name="er_accent"/>
+    </visual>
+  </link>
+
+  <joint name="joint6_to_joint5" type="revolute">
+    <parent link="joint4"/>
+    <child link="joint5"/>
+    <origin xyz="0 0 0.06639" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-2.705" upper="2.792" effort="10.0" velocity="2.5"/>
+  </joint>
+
+  <!-- Joint 6: End-Effector Flange Rotation (Z-axis) -->
+  <link name="joint6_flange">
+    <visual>
+      <origin xyz="0 0 0.012" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.020" length="0.024"/>
+      </geometry>
+      <material name="er_dark"/>
+    </visual>
+  </link>
+
+  <joint name="joint6output_to_joint6" type="revolute">
+    <parent link="joint5"/>
+    <child link="joint6_flange"/>
+    <origin xyz="0 0 0.044" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14159" upper="3.14159" effort="10.0" velocity="3.0"/>
+  </joint>
+
+  <!-- Scanner Tip / End-Effector Reference Frame -->
+  <link name="scanner_tip">
+    <visual>
+      <origin xyz="0 0 0.015" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.008" length="0.030"/>
+      </geometry>
+      <material name="scanner_beam"/>
+    </visual>
+  </link>
+
+  <joint name="flange_to_scanner_tip" type="fixed">
+    <parent link="joint6_flange"/>
+    <child link="scanner_tip"/>
+    <origin xyz="0 0 0.024" rpy="0 0 0"/>
+  </joint>
+
+</robot>
