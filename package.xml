@@ -3,7 +3,7 @@
 <package format="3">
   <name>mycobot_280_pi_scanner</name>
   <version>1.0.0</version>
-  <description>ROS 2 package for Elephant Robotics myCobot 280 Pi (2023): 1-minute upright pose followed by 1-minute downward end-effector scanning in RViz2 and on real hardware.</description>
+  <description>ROS 2 package for Elephant Robotics myCobot 280 M5 (and Pi): upright pose and downward end-effector scanning in RViz2 and on real hardware.</description>
   <maintainer email="robotics@example.com">User</maintainer>
   <license>BSD-3-Clause</license>
 

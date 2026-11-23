@@ -43,6 +43,28 @@ Visualization Manager:
         History Policy: Keep Last
         Reliability Policy: Reliable
         Value: /scanner_trajectory
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: SeedlingWorld
+      Topic:
+        Depth: 10
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /world/seedling_tray
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
+      Name: CameraView
+      Normalize Range: false
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+        Value: /rice_vision/annotated_image
   Enabled: true
   Global Options:
     Background Color: 38; 42; 50

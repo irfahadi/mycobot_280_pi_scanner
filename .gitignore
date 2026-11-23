@@ -1,0 +1,15 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Windows Zone.Identifier metadata streams
+*Zone.Identifier*
+*:Zone.Identifier
+
+# ROS build artifacts
+build/
+install/
+log/

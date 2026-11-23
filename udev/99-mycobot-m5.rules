@@ -1,0 +1,7 @@
+# Udev rules for Elephant Robotics myCobot 280 M5 (CP210x / CH9102 / CH340 / FTDI USB to UART chips)
+# CP210x (Silicon Labs) - common in M5Stack Basic
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", MODE="0666", GROUP="dialout", SYMLINK+="mycobot"
+
+# CH9102 / CH340 / CH341 - common in newer M5Stack revisions
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d4", MODE="0666", GROUP="dialout", SYMLINK+="mycobot"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", MODE="0666", GROUP="dialout", SYMLINK+="mycobot"
