@@ -20,6 +20,8 @@ setup(
             glob(os.path.join('rviz', '*.rviz'))),
         (os.path.join('share', package_name, 'udev'),
             glob(os.path.join('udev', '*.rules'))),
+        (os.path.join('share', package_name, 'config'),
+            glob(os.path.join('config', '*.yaml'))),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -32,6 +34,7 @@ setup(
             'rviz_scanner_node = mycobot_280_pi_scanner.rviz_scanner_node:main',
             'device_scanner_node = mycobot_280_pi_scanner.device_scanner_node:main',
             'check_m5_connection = mycobot_280_pi_scanner.check_m5:main',
+            'agv_executor_node = mycobot_280_pi_scanner.agv_executor_node:main',
         ],
     },
 )

@@ -1,0 +1,30 @@
+# Executor kontrak misi myAGV (KONTRAK_MISI_JETSON_MYAGV.md, repo tesis).
+# Pose lengan dalam derajat [J1..J6]. KALIBRASI di lokasi lalu bekukan selama eksperimen:
+#   RIGHT: kamera tegak lurus ke kanan robot, sumbu optik ke tengah area 1/3
+#   LEFT : cermin RIGHT ke kiri (area 2/4)
+# Bila kamera menghadap sisi yang salah, tukar tanda J1 pada RIGHT dan LEFT.
+agv_executor_node:
+  ros__parameters:
+    robot_id: RB01
+    arm_mode: real             # real | sim
+    base_mode: odom            # odom (/odom + /cmd_vel driver myAGV) | sim
+    port: /dev/ttyUSB0         # myCobot 280 M5; versi Pi: /dev/ttyAMA0 baud 1000000
+    baud: 115200
+    arm_speed: 35
+    arm_tol_deg: 3.0
+    arm_settle_s: 1.0          # lengan diam >= 1 s sebelum SCAN_READY
+    arm_timeout_s: 10.0
+    pose_stow:  [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    pose_right: [-90.0, -25.0, -15.0, -5.0, 0.0, 0.0]
+    pose_left:  [90.0, -25.0, -15.0, -5.0, 0.0, 0.0]
+    x_max_m: 6.0               # batas aman panjang lorong
+    pos_tol_m: 0.03
+    lateral_tol_m: 0.05
+    heading_tol_deg: 3.0
+    use_strafe: true           # mecanum: koreksi simpangan lateral tanpa memutar badan
+    area_done_timeout_s: 120.0
+    blocked_timeout_s: 5.0
+    battery_critical_pct: 15.0
+    odom_topic: /odom
+    cmd_vel_topic: /cmd_vel
+    rate_hz: 20.0
