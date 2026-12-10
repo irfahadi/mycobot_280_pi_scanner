@@ -1,5 +1,7 @@
 """Uji inti executor myAGV (tanpa ROS/hardware): pola lorong lurus S12/S34, interlock, idempotensi.
 
+Robot TIDAK kembali ke titik awal setelah misi: operator memindahkannya sendiri sebelum tiap run.
+
 Jalankan: python3 -m pytest tests/test_agv_executor.py
 """
 import math
@@ -28,10 +30,13 @@ class Rig:
             self.t += dt
             self.exe.step(self.t)
 
-    def goal(self, area, seq, m_id='M1', speed=0.5):
+    def goal(self, area, seq, m_id='M1', speed=0.5, reset_origin=None):
         x, side = AREAS[area]
-        self.exe.on_goal({'m_id': m_id, 'area_id': area, 'seq': seq, 'target_x_m': x,
-                          'arm_side': side, 'max_speed_mps': speed, 'nav_timeout_s': 30}, self.t)
+        body = {'m_id': m_id, 'area_id': area, 'seq': seq, 'target_x_m': x,
+                'arm_side': side, 'max_speed_mps': speed, 'nav_timeout_s': 30}
+        if reset_origin is not None:
+            body['reset_origin'] = reset_origin
+        self.exe.on_goal(body, self.t)
 
     def done(self, seq, m_id='M1'):
         self.exe.on_area_done({'m_id': m_id, 'seq': seq}, self.t)
@@ -53,16 +58,15 @@ def test_aisle_pattern_right_left_forward():
     r = Rig()
     for seq, area in enumerate((1, 2, 3, 4), 1):
         full_area(r, area, seq)
-    r.goal(0, 5)
-    r.run(15)
+    r.run(15)                                    # tidak ada goal kembali: robot diam di S34
     arrived = [(f['area_id'], f['moved'], round(f['x_m'], 1)) for f in r.fb if f['state'] == 'ARRIVED']
     assert all(abs(f['dist_m']) <= 0.03 for f in r.fb if f['state'] == 'ARRIVED')
-    assert arrived == [(1, True, 1.2), (2, False, 1.2), (3, True, 2.7), (4, False, 2.7), (0, True, 0.0)]
+    assert arrived == [(1, True, 1.2), (2, False, 1.2), (3, True, 2.7), (4, False, 2.7)]
     scans = [(f['area_id'], f['arm_pose']) for f in r.fb if f['state'] == 'SCAN_READY']
     assert scans == [(1, 'RIGHT'), (2, 'LEFT'), (3, 'RIGHT'), (4, 'LEFT')]
     assert r.states(1) == ['ACCEPTED', 'ARRIVED', 'ARM_MOVING', 'SCAN_READY', 'ARM_STOWING', 'DONE']
-    assert r.states(5) == ['ACCEPTED', 'ARRIVED', 'DONE']
     assert r.exe.state == 'DONE' and r.arm.pose_name == 'STOW'
+    assert abs(r.base.x - 2.7) <= 0.03 and not r.base.moving()
 
 
 def test_scan_ready_only_after_arm_settled():
@@ -158,3 +162,36 @@ def test_odom_line_controller_drives_straight_with_drift():
         py += (math.sin(yaw) * vx + math.cos(yaw) * vy) * dt
         b.on_odom(px, py, yaw)
     assert b.arrived() and abs(b.x) <= 0.03
+
+
+def test_first_goal_resets_origin_where_operator_placed_robot():
+    """Run berikutnya: robot diletakkan manual di titik awal; goal pertama membawa reset_origin."""
+    r = Rig()
+    for seq, area in enumerate((1, 2, 3, 4), 1):
+        full_area(r, area, seq)
+    assert abs(r.base.x - 2.7) <= 0.03
+    r.base.x = 2.7 + 0.35        # operator mengangkat robot; odometri masih membaca posisi lama
+    r.goal(1, 1, m_id='M2', reset_origin=True)
+    r.run(10)
+    assert r.exe.origin_resets == 1
+    arrived = [f for f in r.fb if f['state'] == 'ARRIVED' and f['m_id'] == 'M2'][0]
+    assert arrived['moved'] and abs(arrived['x_m'] - 1.2) <= 0.03     # 1,20 m dari titik letak baru
+
+
+def test_reset_origin_ignored_while_busy():
+    r = Rig()
+    r.goal(1, 1, reset_origin=True)
+    r.run(10)
+    x_before = r.base.x
+    r.goal(3, 2, reset_origin=True)          # m_id sama, saat sibuk: bingkai tidak boleh digeser
+    assert r.exe.origin_resets == 1 and r.base.x == x_before
+
+
+def test_odom_zero_here_uses_latest_pose():
+    b = OdomLineBase()
+    b.on_odom(0.0, 0.0, 0.0)
+    b.on_odom(3.0, 0.4, 0.5)                  # robot dipindah tangan ke tempat lain
+    b.zero_here()
+    assert (round(b.x, 6), round(b.lateral, 6), round(b.heading_deg, 6)) == (0.0, 0.0, 0.0)
+    b.on_odom(3.0 + math.cos(0.5), 0.4 + math.sin(0.5), 0.5)   # maju 1 m searah hadap baru
+    assert abs(b.x - 1.0) < 1e-9 and abs(b.lateral) < 1e-9

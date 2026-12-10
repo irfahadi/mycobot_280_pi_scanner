@@ -2,15 +2,17 @@
 
 Kontrak: KONTRAK_MISI_JETSON_MYAGV.md (repo tesis), pola lorong lurus:
 
-    HOME --maju--> S12: lengan KANAN (area 1), lalu KIRI (area 2)
-         --maju--> S34: lengan KANAN (area 3), lalu KIRI (area 4)
-         --mundur--> HOME
+    titik awal --maju--> S12: lengan KANAN (area 1), lalu KIRI (area 2)
+               --maju--> S34: lengan KANAN (area 3), lalu KIRI (area 4)   [misi selesai, robot diam]
+
+Robot tidak kembali sendiri ke titik awal; operator memindahkannya sebelum run berikutnya.
+Goal pertama misi membawa reset_origin=true sehingga x = 0 di posisi robot saat itu.
 
 Setiap goal = (target_x_m sepanjang lorong, arm_side). Urutan state per goal:
 
     ACCEPTED -> [ARM_STOWING ->] [MOVING ->] ARRIVED -> ARM_MOVING -> SCAN_READY
              -(area_done)-> ARM_STOWING -> DONE
-    goal HOME (arm_side=STOW): ACCEPTED -> [MOVING ->] ARRIVED -> DONE
+    goal arm_side=STOW (opsional, mis. uji manual): ACCEPTED -> [MOVING ->] ARRIVED -> DONE
 
 Aturan yang dijaga di sini:
   * interlock: basis hanya bergerak bila lengan STOW;
@@ -68,6 +70,10 @@ class BaseDriverBase:
     def start(self, target_x: float, max_speed: float, now: float) -> None:
         raise NotImplementedError
 
+    def zero_here(self) -> None:
+        """Jadikan posisi sekarang titik awal lorong (x = 0, lateral = 0, heading = 0)."""
+        raise NotImplementedError
+
     def stop(self) -> None:
         raise NotImplementedError
 
@@ -105,6 +111,7 @@ class MissionExecutor:
         self.goal: Optional[Dict] = None
         self.state = 'IDLE'
         self.moved = False
+        self.origin_resets = 0
         self.phase_started = 0.0
         self.last_fb = 0.0
         self.blocked_since: Optional[float] = None
@@ -159,6 +166,7 @@ class MissionExecutor:
                 'max_speed_mps': float(g.get('max_speed_mps', 0.15)),
                 'nav_timeout_s': float(g.get('nav_timeout_s', 60.0)),
                 'sweep_points': int(g.get('sweep_points', 1)),
+                'reset_origin': bool(g.get('reset_origin', False)),
             }
         except (KeyError, TypeError, ValueError) as exc:
             self._feedback('FAILED', now, err=ERR_INVALID, msg=f'goal tidak valid: {exc}',
@@ -182,6 +190,12 @@ class MissionExecutor:
             return
         if self.busy():  # m_id sama, seq baru: goal lama digantikan
             self.base.stop()
+        elif g['reset_origin']:
+            # Goal pertama misi: operator sudah meletakkan robot di titik awal secara manual,
+            # jadi posisi sekarang = x 0. Diabaikan saat sibuk (tidak boleh menggeser bingkai
+            # di tengah gerak).
+            self.base.zero_here()
+            self.origin_resets += 1
         self.goal = g
         self.moved = False
         self.blocked_since = None

@@ -10,7 +10,9 @@ Topik (KONTRAK_MISI_JETSON_MYAGV.md, repo tesis):
   pub  /joint_states         sudut lengan (RViz)
   base_mode=odom: sub /odom (nav_msgs/Odometry), pub /cmd_vel (geometry_msgs/Twist)
   opsional: sub /agv/obstacle (Bool), /agv/estop (Bool), /battery_state (BatteryState)
-  sub  /agv/reset_origin (Empty): nol-kan x lorong di posisi sekarang (lakukan saat di HOME)
+  sub  /agv/reset_origin (Empty): nol-kan x lorong di posisi sekarang (manual). Dalam eksperimen
+       tidak perlu: goal pertama misi membawa reset_origin=true sehingga titik awal = posisi robot
+       saat misi dimulai (operator meletakkan robot di titik awal sebelum tiap run).
 
 Contoh:
   ros2 launch mycobot_280_pi_scanner agv_executor.launch.py arm_mode:=real base_mode:=odom
@@ -127,7 +129,7 @@ class AgvExecutorNode(Node):
         self.create_timer(1.0, self._on_heartbeat)
         self.get_logger().info(
             f'Executor myAGV siap (arm={g("arm_mode")}, base={self.base_mode}). '
-            'Pastikan robot di HOME menghadap maju; x lorong = 0 di sini.')
+            'Letakkan robot di titik awal menghadap maju; x = 0 di-set otomatis saat goal pertama misi.')
 
     # ---------------------------------------------------------------- io
     def _emit(self, body):
@@ -185,12 +187,8 @@ class AgvExecutorNode(Node):
         if self.exe.busy():
             self.get_logger().warn('reset_origin ditolak: goal masih aktif')
             return
-        if self.base_mode == 'sim':
-            self.base.x = 0.0
-        elif self._last_pose is not None:
-            self.base.reset_origin(*self._last_pose)
-            self.base.on_odom(*self._last_pose)
-        self.get_logger().info('Titik HOME (x = 0) di-set ulang di posisi sekarang')
+        self.base.zero_here()
+        self.get_logger().info('Titik awal (x = 0) di-set ulang di posisi sekarang')
 
     # -------------------------------------------------------------- loop
     def _on_timer(self):

@@ -35,6 +35,9 @@ class SimBase(BaseDriverBase):
     def stop(self):
         self.target = None
 
+    def zero_here(self):
+        self.x, self.lateral, self.heading_deg = 0.0, 0.0, 0.0
+
     def update(self, now):
         if self.target is None or self.obstacle:
             self._t = now
@@ -72,6 +75,7 @@ class OdomLineBase(BaseDriverBase):
         self.accel = accel
         self.use_strafe = use_strafe
         self.origin: Optional[Tuple[float, float, float]] = None
+        self._raw: Optional[Tuple[float, float, float]] = None
         self.x = self.lateral = self.heading_deg = 0.0
         self.target: Optional[float] = None
         self.max_speed = 0.15
@@ -84,7 +88,13 @@ class OdomLineBase(BaseDriverBase):
         """Panggil saat robot berada di HOME menghadap maju."""
         self.origin = (ox, oy, oyaw)
 
+    def zero_here(self):
+        if self._raw is not None:
+            self.reset_origin(*self._raw)
+            self.on_odom(*self._raw)
+
     def on_odom(self, px, py, yaw):
+        self._raw = (px, py, yaw)
         if self.origin is None:
             self.reset_origin(px, py, yaw)
         ox, oy, oyaw = self.origin

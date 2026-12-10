@@ -33,8 +33,13 @@ folder `eksperimen_perangkat_nyata/`). Jetson (`rice_vision_ros2`, node `agv_mis
 mengirim goal per area lewat LAN/DDS; node ini menggerakkan basis lurus di sumbu lorong dan
 mengarahkan lengan ke kanan/kiri.
 
+Robot **tidak** kembali sendiri ke titik awal setelah misi. Operator memindahkannya ke titik awal
+sebelum setiap run. Goal pertama setiap misi membawa `"reset_origin": true`, sehingga executor
+menjadikan posisi robot saat itu sebagai x = 0 (bingkai lorong baru). Flag ini diabaikan bila
+executor masih sibuk.
+
 ```
-HOME (x=0) ──► S12 (x≈1,20 m): RIGHT = area 1, LEFT = area 2 ──► S34 (x≈2,70 m): RIGHT = area 3, LEFT = area 4 ──► HOME
+titik awal (x=0) ──► S12 (x≈1,20 m): RIGHT = area 1, LEFT = area 2 ──► S34 (x≈2,70 m): RIGHT = area 3, LEFT = area 4  [selesai, robot diam di S34]
 ```
 
 | Topik (`std_msgs/String`, JSON) | Arah | Isi |
@@ -47,7 +52,7 @@ HOME (x=0) ──► S12 (x≈1,20 m): RIGHT = area 1, LEFT = area 2 ──► S
 | `/scan_phase` | AGV → Jetson | `FORWARD_SCANNING` hanya selama `SCAN_READY` (camera_node `sync_with_scanner`) |
 
 Topik masukan lain: `/odom`, `/battery_state`, `/agv/obstacle` (Bool), `/agv/estop` (Bool),
-`/agv/reset_origin` (Empty, set titik HOME = pose sekarang). Keluaran: `/cmd_vel`, `/joint_states`.
+`/agv/reset_origin` (Empty, set titik awal = pose sekarang secara manual; tidak wajib karena goal pertama sudah membawa `reset_origin`). Keluaran: `/cmd_vel`, `/joint_states`.
 
 Aturan keselamatan dan kode galat:
 - **Interlock:** basis hanya bergerak bila lengan STOW; goal baru saat lengan terbuka → `ARM_STOWING` dulu.
@@ -60,8 +65,8 @@ Aturan keselamatan dan kode galat:
 export ROS_DOMAIN_ID=42
 export CYCLONEDDS_URI=file://$HOME/cyclonedds-lan.xml    # ikat DDS ke eth0
 ros2 launch mycobot_280_pi_scanner agv_executor.launch.py
-# posisikan robot di HOME, sejajar lorong, lalu:
-ros2 topic pub --once /agv/reset_origin std_msgs/msg/Empty {}
+# sebelum tiap run: letakkan robot di titik awal, sejajar lorong, lengan STOW.
+# x = 0 di-set otomatis oleh goal pertama misi (reset_origin=true).
 
 # uji tanpa hardware (lengan & basis tiruan)
 ros2 launch mycobot_280_pi_scanner agv_executor.launch.py arm_mode:=sim base_mode:=sim
