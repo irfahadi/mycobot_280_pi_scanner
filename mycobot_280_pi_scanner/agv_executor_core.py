@@ -97,7 +97,7 @@ class MissionExecutor:
                  pos_tol_m: float = 0.03, lateral_tol_m: float = 0.05, heading_tol_deg: float = 3.0,
                  arm_timeout_s: float = 10.0, area_done_timeout_s: float = 120.0,
                  blocked_timeout_s: float = 5.0, feedback_period_s: float = 1.0,
-                 dedup_history: int = 32):
+                 dedup_history: int = 32, sweep: Optional[Dict[str, tuple]] = None):
         self.arm, self.base, self.emit = arm, base, emit
         self.poses = set(poses)
         self.x_max = x_max
@@ -117,6 +117,10 @@ class MissionExecutor:
         self.blocked_since: Optional[float] = None
         self.estop = False
         self.battery_critical = False
+        # Pindai mengayun: selama SCAN_READY lengan bolak-balik antara dua pose turunan sisi,
+        # mis. {'RIGHT': ('RIGHT+', 'RIGHT-')}. Kosong = lengan diam di pose sisi (perilaku lama).
+        self.sweep = dict(sweep or {})
+        self.sweep_count = 0
 
     # ------------------------------------------------------------ helpers
     def busy(self) -> bool:
@@ -280,6 +284,13 @@ class MissionExecutor:
         elif st == 'SCAN_READY':
             if elapsed > self.area_done_timeout:
                 self._fail(ERR_AREA_DONE_TIMEOUT, 'area_done tidak datang', now)
+                return
+            ends = self.sweep.get(g['arm_side'])
+            if ends and self.arm.settled():
+                # ayun ke ujung berikutnya; area_done (ARM_STOWING) memotong ayunan kapan saja
+                nxt = ends[0] if self.arm.pose_name != ends[0] else ends[1]
+                self.arm.command(nxt, now)
+                self.sweep_count += 1
 
     def _start_move(self, now: float):
         g = self.goal

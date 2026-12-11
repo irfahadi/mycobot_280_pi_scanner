@@ -49,6 +49,9 @@ class AgvExecutorNode(Node):
         p('pose_stow', DEFAULT_POSES['STOW'])
         p('pose_right', DEFAULT_POSES['RIGHT'])
         p('pose_left', DEFAULT_POSES['LEFT'])
+        # Pindai mengayun: J1 bolak-balik ±scan_sweep_deg di sekitar pose RIGHT/LEFT selama
+        # SCAN_READY (kamera menyapu lebar area, bukan diam). 0 = diam seperti versi lama.
+        p('scan_sweep_deg', 20.0)
         p('x_max_m', 6.0)
         p('pos_tol_m', 0.03)
         p('lateral_tol_m', 0.05)
@@ -68,6 +71,17 @@ class AgvExecutorNode(Node):
         for name, ang in poses.items():
             if len(ang) != 6:
                 raise ValueError(f'pose_{name.lower()} harus 6 sudut')
+        sweep_deg = abs(float(g('scan_sweep_deg')))
+        sweep = {}
+        if sweep_deg > 0:
+            for side in ('RIGHT', 'LEFT'):
+                ends = []
+                for sign, tag in ((1, '+'), (-1, '-')):
+                    a = list(poses[side])
+                    a[0] = max(-165.0, min(165.0, a[0] + sign * sweep_deg))
+                    poses[side + tag] = a
+                    ends.append(side + tag)
+                sweep[side] = tuple(ends)
 
         if str(g('arm_mode')) == 'sim':
             self.arm = SimArm(poses, settle_s=float(g('arm_settle_s')))
@@ -108,7 +122,7 @@ class AgvExecutorNode(Node):
             pos_tol_m=float(g('pos_tol_m')), lateral_tol_m=float(g('lateral_tol_m')),
             heading_tol_deg=float(g('heading_tol_deg')), arm_timeout_s=float(g('arm_timeout_s')),
             area_done_timeout_s=float(g('area_done_timeout_s')),
-            blocked_timeout_s=float(g('blocked_timeout_s')))
+            blocked_timeout_s=float(g('blocked_timeout_s')), sweep=sweep)
         self.bat_pct = -1.0
         self.bat_v = -1.0
         self.bat_crit = float(g('battery_critical_pct'))
@@ -172,7 +186,7 @@ class AgvExecutorNode(Node):
 
     def _on_battery(self, msg):
         pct = float(msg.percentage)
-        if pct == pct:  # bukan NaN
+        if pct == pct and pct >= 0:  # bukan NaN / tidak diketahui (-1)
             self.bat_pct = pct * 100.0 if pct <= 1.0 else pct
             self.exe.battery_critical = self.bat_pct < self.bat_crit
         self.bat_v = float(msg.voltage)
@@ -223,7 +237,7 @@ class AgvExecutorNode(Node):
                                                                          'SCAN_READY', 'ARM_STOWING',
                                                                          'DONE') else -1,
                 'x_m': round(self.base.x, 3), 'arm_pose': self.arm.pose_name,
-                'bat_pct': round(self.bat_pct, 1), 'bat_voltage': round(self.bat_v, 2),
+                'bat_pct': round(self.bat_pct, 1) if self.bat_pct >= 0 else None, 'bat_voltage': round(self.bat_v, 2),
                 'stamp_ms': int(time.time() * 1000)}
         m = String()
         m.data = json.dumps(body, separators=(',', ':'))

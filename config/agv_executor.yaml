@@ -17,6 +17,7 @@ agv_executor_node:
     pose_stow:  [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     pose_right: [-90.0, -25.0, -15.0, -5.0, 0.0, 0.0]
     pose_left:  [90.0, -25.0, -15.0, -5.0, 0.0, 0.0]
+    scan_sweep_deg: 20.0       # selama SCAN_READY J1 mengayun ±20° di sekitar RIGHT/LEFT (0 = diam)
     x_max_m: 6.0               # batas aman panjang lorong
     pos_tol_m: 0.03
     lateral_tol_m: 0.05
